@@ -37,14 +37,17 @@ export const createPopover = (idSuffix) => {
     rootElem?.append(popoverDiv);
 };
 
+let hoverId = 0;
+
 export const showPopover = async (_, idSuffix, parent, mapName, matchInfo) => {
+    const currentHoverId = ++hoverId;
     const rootElem = getMatchRoomRoot(idSuffix);
     const timeFrameName = getTimeFrameName();
 
-    const contentContainer = rootElem.querySelector(
+    const contentContainer = rootElem?.querySelector(
         `#${EXTENSION_NAME + idSuffix}-popover-content`
     );
-    if (!contentContainer) {
+    if (rootElem && !contentContainer) {
         const matchRoomMaps = matchInfo.matchCustom?.tree?.map?.values?.value;
         const maps = getMapDictMemoized(matchInfo?.id, matchRoomMaps);
         const timeFrame = getSyncStorage('timeFrame');
@@ -58,8 +61,16 @@ export const showPopover = async (_, idSuffix, parent, mapName, matchInfo) => {
         const popoverDiv = rootElem.querySelector(
             `#${EXTENSION_NAME + idSuffix}-popover`
         );
-        const mapSpan = rootElem.querySelector(`.${EXTENSION_NAME}-map span`);
-        const timeFrameSpan = rootElem.querySelector(
+        if (
+            currentHoverId !== hoverId ||
+            !popoverDiv?.isConnected ||
+            !parent.isConnected
+        ) {
+            return;
+        }
+
+        const mapSpan = popoverDiv.querySelector(`.${EXTENSION_NAME}-map span`);
+        const timeFrameSpan = popoverDiv.querySelector(
             `.${EXTENSION_NAME}-time-frame span`
         );
 
@@ -96,15 +107,25 @@ export const showPopover = async (_, idSuffix, parent, mapName, matchInfo) => {
 };
 
 export const hidePopover = (_, idSuffix) => {
+    hoverId++;
     const rootElem = getMatchRoomRoot(idSuffix);
     const popover = rootElem?.querySelector(
         `#${EXTENSION_NAME + idSuffix}-popover`
     );
+    if (!popover) {
+        return;
+    }
 
     popover.style.display = 'none';
 
     popover
         .querySelector(`#${EXTENSION_NAME + idSuffix}-popover-content`)
+        ?.remove();
+};
+
+export const removePopover = (idSuffix) => {
+    getMatchRoomRoot(idSuffix)
+        ?.querySelector(`#${EXTENSION_NAME + idSuffix}-popover`)
         ?.remove();
 };
 

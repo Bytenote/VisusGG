@@ -1,31 +1,55 @@
-import browser from 'webextension-polyfill';
 import { isEqual } from '../../shared/helpers';
-import { setSyncStorage } from '../../shared/storage';
+import { SPONSOR_SETTING_KEYS } from '../../shared/helpers/sponsors';
+import {
+    getSyncStorage,
+    onLocalStorageChanged,
+    updateSyncStorage,
+} from '../../shared/storage';
+import { syncSponsorLine } from '../components/sponsorLine';
 import { removeStatsContainer } from '../components/stats';
 import { addFaceItStats } from '../features/addFaceItStats';
+import { updatePageScreenshotMode } from '../features/screenshotMode';
+
+let rendering = false;
 
 export const initStorageChangeListener = () => {
-    browser.storage.local.onChanged.removeListener(updateStorage);
-    browser.storage.local.onChanged.addListener(updateStorage);
+    onLocalStorageChanged(updateStorage);
 };
 
-const UPDATE_FUNC = {
-    usesSteam: (key, newValue) => steamUpdater(key, newValue),
+export const startStorageRendering = () => {
+    rendering = true;
 };
 
-const updateStorage = async (changes) => {
-    const [[key, { oldValue, newValue }]] = Object.entries(changes);
-
-    if (!isEqual(oldValue, newValue)) {
-        UPDATE_FUNC[key]?.(key, newValue);
+const updateStorage = async (changes = {}) => {
+    const changed = Object.entries(changes).filter(
+        ([, { oldValue, newValue }]) => !isEqual(oldValue, newValue)
+    );
+    changed.forEach(([key, { newValue }]) => updateSyncStorage(key, newValue));
+    if (!rendering) {
+        return;
     }
-};
 
-const steamUpdater = (key, newValue) => {
-    setSyncStorage(key, newValue);
-
-    if (!newValue) {
+    const changedKeys = changed.map(([key]) => key);
+    if (changedKeys.includes('usesSteam')) {
+        if (!changes.usesSteam.newValue) {
+            removeStatsContainer();
+        }
+        addFaceItStats();
+    } else if (
+        process.env.NODE_ENV === 'development' &&
+        changedKeys.includes('screenshotMode') &&
+        getSyncStorage('usesSteam')
+    ) {
         removeStatsContainer();
+        addFaceItStats();
     }
-    addFaceItStats();
+    if (
+        process.env.NODE_ENV === 'development' &&
+        changedKeys.includes('screenshotMode')
+    ) {
+        updatePageScreenshotMode();
+    }
+    if (changedKeys.some((key) => SPONSOR_SETTING_KEYS.includes(key))) {
+        syncSponsorLine();
+    }
 };

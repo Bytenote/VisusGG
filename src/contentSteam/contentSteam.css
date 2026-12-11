@@ -84,3 +84,62 @@
 #VisusGG-container .responsive_tab_control select#VisusGG-game-selector option {
     background: rgba(24, 24, 24, 0.93);
 }
+
+#VisusGG-sponsor-line {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 16px;
+    padding: 0;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+#VisusGG-sponsor-line[data-state='filled']::before,
+#VisusGG-sponsor-line[data-state='filled']::after {
+    content: '';
+    flex: 1 1 0;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.2;
+}
+
+.VisusGG-sponsor-line-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+#VisusGG-sponsor-line[data-state='collapsed'] {
+    display: none;
+}
+
+#VisusGG-sponsor-line a,
+#VisusGG-sponsor-line a:hover {
+    color: inherit;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.VisusGG-sponsor-line-name {
+    background: linear-gradient(currentColor, currentColor) left bottom / 100%
+        1px no-repeat;
+}
+
+.VisusGG-sponsor-line-probe {
+    font-weight: 700;
+}
+
+.VisusGG-sponsor-line-icon {
+    width: 8px;
+    height: 8px;
+    margin-left: 4px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}

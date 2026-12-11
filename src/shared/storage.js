@@ -1,36 +1,61 @@
 import browser from 'webextension-polyfill';
-import { DEFAULT_STORAGE } from './constants';
+import { DEFAULT_STORAGE, getStorageDefault } from './constants';
+import { logger } from './logger';
 
 const syncStorage = new Map();
+let isLoaded = false;
+const changedBeforeLoad = new Set();
 
 export const initStorage = async () => {
-    let storage = await getAllStorage();
+    const storage = await getAllStorage();
 
-    if (!hasAllStorageProps(storage)) {
-        const storagePromises = DEFAULT_STORAGE.map(({ key }) =>
-            getStorage(key)
-        );
-        const storageProps = await Promise.all(storagePromises);
+    if (!storage || typeof storage !== 'object') {
+        if (syncStorage.size < 1) {
+            DEFAULT_STORAGE.forEach(({ key, value }) =>
+                syncStorage.set(key, value)
+            );
+        }
 
-        const setterPromises = storageProps.map((value, index) => {
-            if (!value) {
-                const { key, value } = DEFAULT_STORAGE[index];
-
-                return setStorage(key, value);
-            }
-
-            return true;
-        });
-        await Promise.all(setterPromises);
-
-        storage = await getAllStorage();
+        return;
     }
 
-    if (syncStorage.size < 1) {
-        Object.entries(storage).forEach(([key, value]) =>
-            setSyncStorage(key, value)
-        );
+    const missingDefaults = DEFAULT_STORAGE.filter(
+        ({ key }) => !(key in storage)
+    );
+    missingDefaults.forEach(({ key, value }) => {
+        storage[key] = value;
+    });
+    await Promise.all(
+        missingDefaults
+            .filter(({ persist }) => persist !== false)
+            .map(({ key, value }) => setStorage(key, value))
+    );
+
+    if (!isLoaded) {
+        Object.entries(storage)
+            .filter(([key]) => !changedBeforeLoad.has(key))
+            .forEach(([key, value]) => syncStorage.set(key, value));
+        changedBeforeLoad.clear();
+        isLoaded = true;
     }
+};
+
+export const isStorageLoaded = () => isLoaded;
+
+// storage.local.onChanged needs Firefox 101
+const localListeners = new Map();
+export const onLocalStorageChanged = (listener) => {
+    if (localListeners.has(listener)) {
+        return;
+    }
+
+    const wrapped = (changes, areaName) => {
+        if (areaName === 'local') {
+            listener(changes);
+        }
+    };
+    localListeners.set(listener, wrapped);
+    browser.storage.onChanged.addListener(wrapped);
 };
 
 export const getSyncStorage = (key) => {
@@ -43,18 +68,50 @@ export const getSyncStorage = (key) => {
     return sto;
 };
 
-export const setSyncStorage = (key, val) => {
-    syncStorage.set(key, val);
-    setStorage(key, val);
+export const setSyncStorage = (key, val) =>
+    setSyncStorageValues({ [key]: val });
+
+export const setSyncStorageValues = async (values) => {
+    const previous = Object.keys(values).map((key) => [
+        key,
+        syncStorage.get(key),
+        changedBeforeLoad.has(key),
+    ]);
+    Object.entries(values).forEach(([key, val]) => cacheValue(key, val));
+
+    const saved = await writeStorage(values);
+    if (!saved) {
+        previous
+            .filter(([key]) => syncStorage.get(key) === values[key])
+            .forEach(([key, val, wasChanged]) => {
+                syncStorage.set(key, val);
+                if (!wasChanged) {
+                    changedBeforeLoad.delete(key);
+                }
+            });
+    }
+
+    return saved;
 };
 
-export const setStorage = (key, val) =>
+export const updateSyncStorage = (key, val) => cacheValue(key, val);
+
+const cacheValue = (key, val) => {
+    if (!isLoaded) {
+        changedBeforeLoad.add(key);
+    }
+    syncStorage.set(key, val === undefined ? getStorageDefault(key) : val);
+};
+
+export const setStorage = (key, val) => writeStorage({ [key]: val });
+
+const writeStorage = (values) =>
     new Promise((resolve) => {
         browser.storage.local
-            .set({ [key]: val })
+            .set(values)
             .then(async () => resolve(true))
             .catch((err) => {
-                console.log(err);
+                logger.error(err);
                 resolve(false);
             });
     });
@@ -65,7 +122,7 @@ export const getStorage = (key) =>
             .get(key)
             .then((res) => resolve(key === null ? res : res?.[key]))
             .catch((err) => {
-                console.log(err);
+                logger.error(err);
                 resolve(false);
             });
     });
@@ -76,14 +133,9 @@ export const clearStorage = () =>
             .clear()
             .then(() => resolve(true))
             .catch((err) => {
-                console.log(err);
+                logger.error(err);
                 resolve(false);
             });
     });
 
 const getAllStorage = async () => await getStorage(null);
-
-const hasAllStorageProps = (storage) =>
-    storage &&
-    typeof storage === 'object' &&
-    Object.keys(storage)?.length === DEFAULT_STORAGE.length;

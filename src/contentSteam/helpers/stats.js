@@ -5,10 +5,11 @@ import {
     getPlayerMatches,
     getProfileBySteamId,
 } from '../../shared/helpers/api';
+import { logger } from '../../shared/logger';
 
 export const getStats = async (steamId, selectedGame) => {
     try {
-        const accountRes = await getProfileBySteamId(steamId, 'csgo');
+        const accountRes = await getProfileBySteamId(steamId);
         let playerInfo = {};
 
         if (accountRes) {
@@ -113,7 +114,7 @@ export const getStats = async (steamId, selectedGame) => {
 
         return { stats: playerInfo, selectedGame };
     } catch (err) {
-        console.log(err);
+        logger.error(err);
 
         return {};
     }

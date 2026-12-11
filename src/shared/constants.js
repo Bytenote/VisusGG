@@ -1,3 +1,5 @@
+import { TARGET } from './env';
+
 export const CACHE_TIME = 1000 * 60 * 7;
 export const CREATORS = ['MrMaxim', 'x3picF4ilx'];
 export const EXTENSION_NAME = 'VisusGG';
@@ -40,7 +42,23 @@ export const DEFAULT_STORAGE = [
     { key: 'usesFaceIt', value: DEFAULT_FACEIT },
     { key: 'usesSteam', value: DEFAULT_STEAM },
     { key: 'colors', value: DEFAULT_COLORS },
+    {
+        key: 'showSponsors',
+        // getter: TARGET isn't initialised yet here (circular import)
+        get value() {
+            return TARGET === 'chrome';
+        },
+        persist: false,
+    },
+    { key: 'sponsorNotice', value: null, persist: false },
+    { key: 'debugMode', value: false, persist: false },
+    { key: 'devMode', value: false, persist: false, reset: false },
+    { key: 'screenshotMode', value: false, persist: false, reset: false },
+    { key: 'popupPage', value: 'faceit', persist: false, reset: false },
 ];
+
+export const getStorageDefault = (key) =>
+    DEFAULT_STORAGE.find((entry) => entry.key === key)?.value;
 export const OBSERVER_OPTIONS = {
     childList: true,
     subtree: true,

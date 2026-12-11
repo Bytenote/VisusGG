@@ -1,16 +1,17 @@
 import {
-    DEFAULT_COLORS,
-    DEFAULT_COMPARE_MODE,
-    DEFAULT_FACEIT,
-    DEFAULT_STEAM,
-    DEFAULT_TOGGLES,
-} from '../../shared/constants';
+    answerSponsorNotice,
+    getResetDefaults,
+    resetSponsorNotice,
+    setShowSponsors,
+} from '../../shared/helpers/sponsors';
 import {
     getSyncStorage,
     setStorage,
     setSyncStorage,
+    setSyncStorageValues,
 } from '../../shared/storage';
 import { displaySnackbar } from '../components/snackbar';
+import { setSwitchValue } from '../features/updateSwitches';
 import { getUpdatedColors } from './colorPickerHelpers';
 
 export const submitHandler = async (e) => {
@@ -18,28 +19,48 @@ export const submitHandler = async (e) => {
 
     const submitter = e.submitter?.name;
     if (submitter === 'reset') {
-        resetSubmitter();
-
-        displaySnackbar(e.target, 'Success');
+        displaySaveResult(e.target, await resetSubmitter());
+    } else if (
+        process.env.NODE_ENV === 'development' &&
+        submitter === 'resetNotice'
+    ) {
+        displaySaveResult(e.target, await resetSponsorNotice());
     }
 };
 
 export const switchSubmitter = async (e, storageKey) => {
     const formElem = document.getElementById('form');
 
-    await setStorage(storageKey, e.target.checked);
+    const saved = await setStorage(storageKey, e.target.checked);
+    if (!saved) {
+        setSwitchValue(storageKey, e.target.id);
+    }
 
-    displaySnackbar(formElem, 'Success');
+    displaySaveResult(formElem, saved);
+};
+
+export const showSponsorsSubmitter = async (e) => {
+    const formElem = document.getElementById('form');
+
+    const saved = await setShowSponsors(e.target.checked);
+    if (!saved) {
+        setSwitchValue('showSponsors', e.target.id);
+    }
+
+    displaySaveResult(formElem, saved);
+};
+
+export const noticeSubmitter = async (choice) => {
+    const formElem = document.getElementById('form');
+
+    displaySaveResult(formElem, await answerSponsorNotice(choice));
 };
 
 export const colorPickerSubmitter = async (e) => {
     const formElem = document.getElementById('form');
     const updatedColors = getUpdatedColors(e.target, e.target.value);
 
-    await setStorage('colors', updatedColors);
-    setSyncStorage('colors', updatedColors);
-
-    displaySnackbar(formElem, 'Success');
+    displaySaveResult(formElem, await setSyncStorage('colors', updatedColors));
 };
 
 export const timeFrameSubmitter = async (amount, type, activeLabel) => {
@@ -63,24 +84,23 @@ export const timeFrameSubmitter = async (amount, type, activeLabel) => {
         toggles[toggleIndex] = newToggle;
     }
 
-    await setStorage(
+    const saved = await setStorage(
         'toggles',
         toggles.sort((a, b) => a?.maxAge - b?.maxAge)
     );
 
-    displaySnackbar(formElem, 'Success');
+    displaySaveResult(formElem, saved);
 };
 
 const resetSubmitter = async () => {
-    await setStorage(
-        'toggles',
-        DEFAULT_TOGGLES.sort((a, b) => a?.maxAge - b?.maxAge)
-    );
-    await setStorage('usesCompareMode', DEFAULT_COMPARE_MODE);
-    await setStorage('usesFaceIt', DEFAULT_FACEIT);
-    await setStorage('usesSteam', DEFAULT_STEAM);
-    setSyncStorage('colors', DEFAULT_COLORS);
+    const defaults = getResetDefaults();
+    defaults.toggles?.sort((a, b) => a?.maxAge - b?.maxAge);
+
+    return setSyncStorageValues(defaults);
 };
+
+const displaySaveResult = (parent, saved) =>
+    displaySnackbar(parent, saved ? 'Success' : 'Not saved', !saved);
 
 const getAge = (amount, type) => {
     const defaultTime = 1000 * 60 * 60 * 24;

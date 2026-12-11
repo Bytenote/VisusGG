@@ -1,12 +1,56 @@
-import { generateBuildOptions } from './lib/utils';
+import { rm } from 'node:fs/promises';
+import {
+    checkBuildMode,
+    checkNoMockLeak,
+    checkSponsorConfig,
+    checkStoreManifests,
+} from './lib/checks';
+import {
+    generateBuildOptions,
+    getBuildDir,
+    getBuildSponsors,
+} from './lib/utils';
 
-const sTime = performance.now();
+const BROWSERS = ['chrome', 'firefox'];
+const isMock = process.env.VISUS_MOCK === 'true';
+const isStore = process.argv.includes('--store');
 
-const cPromise = Bun.build(generateBuildOptions('chrome'));
-const fPromise = Bun.build(generateBuildOptions('firefox'));
+try {
+    checkBuildMode({ isStore, isMock, nodeEnv: process.env.NODE_ENV });
 
-await Promise.all([cPromise, fPromise]);
+    await checkSponsorConfig(getBuildSponsors(isMock));
 
-const eTime = performance.now();
+    const sTime = performance.now();
 
-console.log(`[BUNDLER] Built in ${eTime - sTime}ms.`);
+    if (isStore || isMock) {
+        await Promise.all(
+            BROWSERS.map((browser) =>
+                rm(getBuildDir(browser, isMock), {
+                    recursive: true,
+                    force: true,
+                })
+            )
+        );
+    }
+
+    await Promise.all(
+        BROWSERS.map((browser) =>
+            Bun.build(generateBuildOptions(browser, isMock))
+        )
+    );
+
+    if (isStore) {
+        const storeDirs = BROWSERS.map((browser) =>
+            getBuildDir(browser, false)
+        );
+        await checkNoMockLeak(storeDirs);
+        await checkStoreManifests(storeDirs);
+    }
+
+    const eTime = performance.now();
+
+    console.log(`[BUNDLER] Built in ${eTime - sTime}ms.`);
+} catch (err) {
+    console.error(`[BUNDLER] ${err.message}`);
+    process.exit(1);
+}

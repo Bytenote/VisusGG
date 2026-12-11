@@ -50,9 +50,60 @@ const findPlayerNameElement = (parent) => {
     return playerName;
 };
 
-const getPlayerUrlName = () => {
+export const PLAYER_CARD = 'aside [data-playercard="true"]';
+
+export const getProfileDialog = () =>
+    [...document.querySelectorAll('[role="dialog"]')]
+        .reverse()
+        .find(
+            (dialog) =>
+                dialog.getAttribute('data-state') !== 'closed' &&
+                dialog.querySelector(PLAYER_CARD)
+        ) ?? null;
+
+export const getProfileNickname = (parent) => {
+    const card = parent.querySelector(PLAYER_CARD);
+
+    return (card && getCardNickname(card)) || null;
+};
+
+export const getProfileAdAnchor = (nickname, parent = document) => {
+    const cards = [...parent.querySelectorAll(PLAYER_CARD)];
+    const name = nickname.toLowerCase();
+    const card =
+        cards.find((elem) => getCardNickname(elem) === name) ??
+        cards[cards.length - 1];
+    const container = card && getOtherContent(card);
+    if (!container) {
+        return null;
+    }
+
+    return { container, before: getProfileDivider(container) };
+};
+
+export const getProfileOtherContents = (parent) =>
+    [...parent.querySelectorAll(PLAYER_CARD)]
+        .map(getOtherContent)
+        .filter(Boolean);
+
+export const getProfileDivider = (container) =>
+    [...container.children].find((child) =>
+        /(^|\s)Divider-/.test(child.getAttribute('class') ?? '')
+    ) ?? null;
+
+const getOtherContent = (card) =>
+    card.parentElement?.nextElementSibling ?? null;
+
+const getCardNickname = (card) =>
+    card.querySelector('h1')?.textContent.trim().toLowerCase();
+
+export const getPlayerUrlName = () => {
     const [_, profile] =
         /players(?:-modal)?\/([^/]+)/.exec(location.pathname) ?? [];
 
-    return profile;
+    try {
+        return profile && decodeURIComponent(profile);
+    } catch (error) {
+        return profile;
+    }
 };
