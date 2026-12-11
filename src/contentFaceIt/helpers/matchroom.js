@@ -1,4 +1,5 @@
 import { EXTENSION_NAME } from '../../shared/constants';
+import { logger } from '../../shared/logger';
 import { getMapDictMemoized } from './stats';
 import {
     findElementRecursively,
@@ -41,6 +42,16 @@ export const getMatchRoomRoot = (idSuffix, parent) =>
             }
         }
     });
+
+export const getInfoColumn = (idSuffix, parent) => {
+    const roomElem = getMatchRoomRoot(idSuffix, parent);
+
+    return roomElem
+        ? ([...roomElem.children].find(
+              (child) => child.getAttribute('name') === 'info'
+          ) ?? null)
+        : null;
+};
 
 export const getMapObjects = (
     idSuffix,
@@ -88,7 +99,7 @@ export const getMapObjects = (
                         getMapNameFromElement
                     )?.textContent;
 
-                    console.info(`[${EXTENSION_NAME}]: Using backup map name`);
+                    logger.info('Using backup map name');
                 }
 
                 if (mapName) {
@@ -180,7 +191,7 @@ const findPotentialMapElements = (
 
     const mapElems3 = findMapElementsByImageSrc(containerBackup, matchRoomMaps);
     if (mapElems3?.length > 0) {
-        console.info(`[${EXTENSION_NAME}]: Using backup map elements`);
+        logger.info('Using backup map elements');
 
         return mapElems3;
     }

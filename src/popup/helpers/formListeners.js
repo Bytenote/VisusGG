@@ -4,6 +4,8 @@ import {
 } from './colorPickerHelpers';
 import {
     colorPickerSubmitter,
+    noticeSubmitter,
+    showSponsorsSubmitter,
     submitHandler,
     switchSubmitter,
 } from './submitters';
@@ -19,6 +21,14 @@ export const initFormListeners = () => {
         },
         { id: 'toggle-faceit', event: 'change', handler: onFaceItChange },
         { id: 'toggle-steam', event: 'change', handler: onSteamChange },
+        {
+            id: 'toggle-show-sponsors',
+            event: 'change',
+            handler: showSponsorsSubmitter,
+        },
+        { id: 'toggle-debug', event: 'change', handler: onDebugModeChange },
+        { id: 'notice-accept', event: 'click', handler: onNoticeAccept },
+        { id: 'notice-decline', event: 'click', handler: onNoticeDecline },
         { id: 'form', event: 'submit', handler: submitHandler },
     ];
     const timeFrameUnitBtns = [
@@ -56,4 +66,16 @@ const onFaceItChange = (e) => {
 
 const onSteamChange = (e) => {
     switchSubmitter(e, 'usesSteam');
+};
+
+const onDebugModeChange = (e) => {
+    switchSubmitter(e, 'debugMode');
+};
+
+const onNoticeAccept = () => {
+    noticeSubmitter('accepted');
+};
+
+const onNoticeDecline = () => {
+    noticeSubmitter('declined');
 };

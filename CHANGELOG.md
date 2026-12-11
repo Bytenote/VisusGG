@@ -1,5 +1,20 @@
 # visusgg
 
+## 2.4.0
+
+### Minor Changes
+
+-   Added labelled sponsor messages on FACEIT match rooms, FACEIT profiles and Steam profiles, with a switch on the new Sponsors page of the popup (on by default in Chrome, off until enabled in Firefox)
+
+### Patch Changes
+
+-   Added a debug mode setting that writes VisusGG logs to the browser console
+-   Raised the minimum Firefox version to 79
+-   Fixed the map stats popover in match rooms appearing after the pointer had already left the map
+-   Redesigned the popup with separate FACEIT, Steam, Sponsors and Settings pages
+-   Fixed settings changes being missed when several settings changed at once
+-   Fixed settings showing as saved when saving failed
+
 ## 2.3.7
 
 ### Patch Changes

@@ -73,6 +73,7 @@ const createButton = (label, cssClass, activeToggleLabel = null) => {
     );
     button.addEventListener('click', clickHandler);
 
+    button.type = 'button';
     button.textContent = label;
     button.value = label;
 

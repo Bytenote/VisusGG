@@ -1,9 +1,25 @@
+import path from 'path';
 import assetLoader from 'bun-asset-loader';
 import cssLoader from 'bun-css-loader';
-import { WEB_ACCESSIBLE_RESOURCES } from './constants';
+import { MOCK_SPONSORS } from '../../src/shared/mockSponsors';
+import * as sponsorsModule from '../../src/shared/sponsors';
+import { transformManifest } from './manifest';
+import {
+    createSponsorsModule,
+    getBundledSponsors,
+    resolveSponsorLogo,
+} from './sponsorAssets';
 
-export const generateBuildOptions = (browser) => {
-    const basePath = `./build/${browser}`;
+export const getBuildDir = (browser, isMock) =>
+    isMock ? `./build/mock/${browser}` : `./build/${browser}`;
+
+export const getBuildSponsors = (isMock) =>
+    isMock ? MOCK_SPONSORS : sponsorsModule.SPONSORS;
+
+const hasDevScreenshots = (browser) => isDev && browser === 'chrome';
+
+export const generateBuildOptions = (browser, isMock = false) => {
+    const basePath = getBuildDir(browser, isMock);
 
     return {
         entrypoints: [
@@ -11,6 +27,9 @@ export const generateBuildOptions = (browser) => {
             './src/contentFaceIt/index.js',
             './src/contentSteam/index.js',
             './src/popup/index.js',
+            ...(hasDevScreenshots(browser)
+                ? ['./src/background/offscreen/index.js']
+                : []),
         ],
         outdir: basePath,
         target: 'browser',
@@ -18,16 +37,25 @@ export const generateBuildOptions = (browser) => {
         minify: true,
         sourcemap: isDev ? 'inline' : 'none',
         naming: '[dir].[ext]',
+        define: {
+            'process.env.NODE_ENV': JSON.stringify(
+                isDev ? 'development' : 'production'
+            ),
+            '__VISUS_TARGET__': JSON.stringify(browser),
+            '__VISUS_MOCK__': JSON.stringify(isMock),
+        },
         plugins: [
-            assetLoader(generateAssetLoaderOptions(basePath)),
+            assetLoader(generateAssetLoaderOptions(browser, basePath, isMock)),
             cssLoader(),
+            bundleActiveSponsors,
+            ...(isMock ? [] : [stubMockSponsors]),
         ],
     };
 };
 
-const generateAssetLoaderOptions = (basePath) => {
-    const isChrome = basePath === './build/chrome';
-    const transformFunc = isChrome ? transformChrome : transformFirefox;
+const generateAssetLoaderOptions = (browser, basePath, isMock) => {
+    const transformFunc = (content) =>
+        transformManifest(content, { browser, isDev, isMock });
 
     return {
         assets: [
@@ -64,72 +92,55 @@ const generateAssetLoaderOptions = (basePath) => {
                 name: 'popup.html',
                 minify: true,
             },
+            ...getSponsorLogoAssets(basePath, isMock),
+            ...(hasDevScreenshots(browser)
+                ? [
+                      {
+                          from: './src/background/offscreen/index.html',
+                          to: `${basePath}/background`,
+                          name: 'offscreen.html',
+                          minify: true,
+                      },
+                  ]
+                : []),
         ],
     };
 };
 
-const transformChrome = (content) => {
-    let manifest = JSON.parse(content.toString());
-
-    if (isDev) {
-        manifest = addReloadCommand(manifest);
-    }
-
-    return JSON.stringify(manifest);
+const stubMockSponsors = {
+    name: 'stubMockSponsors',
+    setup(build) {
+        build.onLoad(
+            { filter: /[\\/]src[\\/]shared[\\/]mockSponsors\.js$/ },
+            () => ({
+                contents: 'export const MOCK_SPONSORS = [];',
+                loader: 'js',
+            })
+        );
+    },
 };
 
-const transformFirefox = (content) => {
-    let manifest = JSON.parse(content.toString());
-
-    if (isDev) {
-        manifest = addReloadCommand(manifest);
-    }
-    manifest = convertManifestV3ToFirefoxV2(manifest);
-
-    return JSON.stringify(manifest);
+const bundleActiveSponsors = {
+    name: 'bundleActiveSponsors',
+    setup(build) {
+        build.onLoad(
+            { filter: /[\\/]src[\\/]shared[\\/]sponsors\.js$/ },
+            () => ({
+                contents: createSponsorsModule(sponsorsModule),
+                loader: 'js',
+            })
+        );
+    },
 };
 
-const addReloadCommand = (manifest) => {
-    manifest.commands = {
-        reload_extension: {
-            suggested_key: {
-                default: 'Ctrl+Shift+E',
-                mac: 'Command+Shift+E',
-            },
-            description: 'Reload in dev mode',
-        },
-    };
+const getSponsorLogoAssets = (basePath, isMock) =>
+    getBundledSponsors(getBuildSponsors(isMock)).map(({ id, logo }) => {
+        const from = resolveSponsorLogo(logo);
+        if (!from) {
+            throw new Error(`${id}: invalid logo path "${logo}"`);
+        }
 
-    return manifest;
-};
-
-const convertManifestV3ToFirefoxV2 = (manifest) => {
-    manifest.manifest_version = 2;
-    manifest.background = {
-        scripts: ['background.js'],
-    };
-    manifest.content_scripts[0] = {
-        ...manifest.content_scripts[0],
-        all_frames: false,
-    };
-    manifest['browser_action'] = manifest.action;
-    manifest.web_accessible_resources = WEB_ACCESSIBLE_RESOURCES;
-    manifest.permissions = [
-        ...manifest.permissions,
-        ...manifest.host_permissions,
-    ];
-
-    manifest['browser_specific_settings'] = {
-        gecko: {
-            id: '{13c012e0-7b3e-48d8-8067-3f8504f91913}',
-            strict_min_version: '58.0',
-        },
-    };
-
-    delete manifest.action;
-    delete manifest.host_permissions;
-
-    return manifest;
-};
+        return { from, to: path.join(basePath, 'sponsors') };
+    });
 
 const isDev = process.env.NODE_ENV === 'development';

@@ -4,21 +4,27 @@ env:
 
 name: Release
 on:
-    workflow_dispatch: null
+    workflow_dispatch:
+        inputs:
+            chrome_submit:
+                description: Submit the Chrome package for review (off = upload only)
+                type: boolean
+                default: true
 jobs:
     Build:
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v6
+            - uses: actions/checkout@v7
             - uses: oven-sh/setup-bun@v2
               with:
-                  bun-version: 1.3.5
+                  bun-version: 1.4.5
 
-            - run: bun install
+            - run: bun install --frozen-lockfile
+            - run: bun test
             - run: bun run build
 
             - name: Upload build artifacts
-              uses: actions/upload-artifact@v6
+              uses: actions/upload-artifact@v7
               with:
                   path: ${{ env.DIRECTORY }}
 
@@ -26,18 +32,38 @@ jobs:
         needs: Build
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
-            - uses: actions/download-artifact@v4
+            - uses: actions/checkout@v7
+            - uses: actions/download-artifact@v8
+              with:
+                  name: artifact
+                  path: artifact
 
             - name: Extract version from package.json
               id: extract_version
               run: echo "VERSION=$(jq -r .version package.json)" >> $GITHUB_OUTPUT
 
-            - name: Upload to Chrome Web Store
-              run: npx chrome-webstore-upload-cli@3
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 22
+
+            - name: Upload and submit to Chrome Web Store
+              if: ${{ inputs.chrome_submit }}
+              run: npx chrome-webstore-upload-cli@4
               working-directory: artifact/chrome
               env:
                   EXTENSION_ID: ${{ secrets.EXTENSION_ID }}
+                  PUBLISHER_ID: ${{ secrets.PUBLISHER_ID }}
+                  CLIENT_ID: ${{ secrets.CLIENT_ID }}
+                  CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+                  REFRESH_TOKEN: ${{ secrets.REFRESH_TOKEN }}
+
+            - name: Upload to Chrome Web Store without submitting
+              if: ${{ !inputs.chrome_submit }}
+              run: npx chrome-webstore-upload-cli@4 upload
+              working-directory: artifact/chrome
+              env:
+                  EXTENSION_ID: ${{ secrets.EXTENSION_ID }}
+                  PUBLISHER_ID: ${{ secrets.PUBLISHER_ID }}
                   CLIENT_ID: ${{ secrets.CLIENT_ID }}
                   CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
                   REFRESH_TOKEN: ${{ secrets.REFRESH_TOKEN }}
@@ -46,8 +72,11 @@ jobs:
         needs: Build
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
-            - uses: actions/download-artifact@v4
+            - uses: actions/checkout@v7
+            - uses: actions/download-artifact@v8
+              with:
+                  name: artifact
+                  path: artifact
 
             - name: Extract version from package.json
               id: extract_version
@@ -56,8 +85,12 @@ jobs:
             - name: Create source archive
               run: git archive --output source.zip HEAD ":!.changeset" ":!.github" && unzip -l source.zip
 
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 22
+
             - name: Upload to Firefox Add-ons
-              run: npx web-ext@8 sign --channel listed --upload-source-code ../../source.zip
+              run: npx web-ext@10 sign --channel listed --upload-source-code ../../source.zip
               working-directory: artifact/firefox
               env:
                   WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}

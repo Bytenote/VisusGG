@@ -2,6 +2,17 @@
 
 VisusGG is a browser extension created by x3picF4ilx (Bytenote) & MrMaxim that is designed to improve the user experience around FACEIT's platform, by providing valuable insights into player and map statistics.
 
+## Sponsors
+
+VisusGG's development is graciously supported by the following sponsors:
+
+<a href="https://xplay.gg/ref/visusgg">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset=".github/assets/sponsors/xplay-gg-white.svg">
+<img src=".github/assets/sponsors/xplay-gg-black.svg" width="160" alt="xplay.gg">
+</picture>
+</a>
+
 ## Features
 
 ### FACEIT
@@ -35,26 +46,28 @@ Get the extension from here:
 
 ###### Get Bun
 
+Bun 1.4.5 (the version in `packageManager` of `package.json`)
+
 ```bash
-npm install -g bun
+npm install -g bun@1.4.5
 ```
 
 ###### Clone
 
 ```bash
-git clone git@github.com:Bytenote/VisusGG-dev.git
+git clone https://github.com/Bytenote/VisusGG.git
+cd VisusGG
 ```
 
 ###### Install
 
 ```bash
-bun install
+bun install --frozen-lockfile
 ```
 
 ###### Development
 
-For now we need to separate both browser versions into different builds.  
-However, they will be merged as soon as Firefox implements the necessary MV3 support.
+Each command builds both browser versions: `build/chrome` (Manifest V3) and `build/firefox` (Manifest V2).
 
 <table cellpadding="200">
 <tr>
@@ -72,17 +85,10 @@ Firefox
 <td>
 Start dev server
 </td>
-<td>
+<td colspan="2">
 
 ```bash
 bun run dev
-```
-
-</td>
-<td>
-
-```bash
-bun run dev:firefox
 ```
 
 </td>
@@ -108,17 +114,10 @@ Reload extension
 <td>
 Build extension
 </td>
-<td>
+<td colspan="2">
 
 ```bash
 bun run build
-```
-
-</td>
-<td>
-
-```bash
-bun run build:firefox
 ```
 
 </td>
@@ -133,16 +132,14 @@ Test in Browser
 <li>Open <code>chrome://extensions</code></li>
 <li>Enable <i>Developer mode</i></li>
 <li>Click on <i>Load unpacked</i></li>
-<li>Load the entire <code>build</code> folder</li>
+<li>Load the <code>build/chrome</code> folder</li>
 </ol>
 </td>
 <td width="40%">
 <ol>
 <li>Open <code>about:debugging#addons</code></li>
 <li>Click on <i>Load Temporary Add-on</i></li>
-<li>
-Load any file from <code>build</code> folder&nbsp;&nbsp;
-</li>
+<li>Load <code>manifest.json</code> from the <code>build/firefox</code> folder</li>
 </ol>
 </td>
 </tr>

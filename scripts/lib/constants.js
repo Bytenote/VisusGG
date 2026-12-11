@@ -10,4 +10,12 @@ export const WEB_ACCESSIBLE_RESOURCES = [
     'imgs/f08.png',
     'imgs/f09.png',
     'imgs/f10.png',
+    'sponsors/*',
+];
+
+export const DEV_CHROME_PERMISSIONS = [
+    'debugger',
+    'downloads',
+    'offscreen',
+    'tabs',
 ];

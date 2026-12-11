@@ -6,6 +6,7 @@
     --color-bg-secondary: #1f1f1f;
     --color-bg-elevated-4: rgb(39, 39, 39);
     --color-bg-elevated-12: rgb(51, 51, 51);
+    --color-border: #303030;
     --color-button-disabled: #fea3756c;
     --font-family: 'Segoe UI', Tahoma, sans-serif;
 }
@@ -43,6 +44,10 @@ body {
     font-size: 11px;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 .sub-heading {
     display: flex;
     justify-content: space-between;
@@ -53,24 +58,83 @@ body {
     font-weight: 500;
     text-transform: uppercase;
     padding: 16px 25px;
+    min-height: 20px;
+}
+
+.page {
+    display: none;
+    min-height: 400px;
+}
+
+.page.page-active {
+    display: block;
+}
+
+.page-intro {
+    color: var(--color-text-secondary);
+    font-size: 11px;
+    padding-bottom: 20px;
+}
+
+.nav {
+    display: flex;
+    background: var(--color-bg-elevated-4);
+    border-top: 1px solid var(--color-border);
+}
+
+.nav-btn {
+    flex: 1;
+    position: relative;
+    background: transparent;
+    border: 0;
+    border-top: 2px solid transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    font-family: var(--font-family);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    padding: 12px 0 13px;
+    text-transform: uppercase;
+    transition: background 100ms;
+}
+
+.nav-btn:hover:not(.nav-btn-active) {
+    background: #2c2c2c;
+    color: var(--color-text-primary);
+}
+
+.nav-btn-active {
+    background: var(--color-bg-elevated-12);
+    border-top-color: var(--color-theme-primary);
+    color: var(--color-text-primary);
+}
+
+.nav-dot {
+    display: none;
+    position: absolute;
+    top: 9px;
+    margin-left: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-theme-primary);
+}
+
+.nav-btn.has-dot .nav-dot {
+    display: inline-block;
 }
 
 .content-container {
     padding: 15px 40px;
 }
 
-.feature-helper {
-    fill: var(--color-theme-primary);
-    width: 10px;
-    height: 10px;
-    padding: 1px;
-    margin-left: 5px;
-    border: 1px solid var(--color-theme-primary);
-    border-radius: 50%;
-}
-
 .option {
     padding-bottom: 25px;
+}
+
+#page-settings .option {
+    padding-bottom: 16px;
 }
 
 .option-heading {
@@ -80,16 +144,6 @@ body {
     font-size: 13px;
     font-weight: 600;
     text-align: start;
-}
-
-.option-helper {
-    fill: #fff;
-    width: 10px;
-    height: 10px;
-    padding: 1px;
-    margin-left: 5px;
-    border: 1px solid #fff;
-    border-radius: 50%;
 }
 
 .option-content {
@@ -120,7 +174,7 @@ body {
 
 .toggle-btn {
     background: var(--color-bg-secondary);
-    border: 1px solid #303030;
+    border: 1px solid var(--color-border);
     color: var(--color-text-secondary);
     cursor: pointer;
     overflow: hidden;
@@ -139,6 +193,10 @@ body {
     color: var(--color-text-primary);
 }
 
+.time-frame-option {
+    position: relative;
+}
+
 #time-frame-modal {
     position: absolute;
     background: var(--color-bg-primary);
@@ -147,8 +205,8 @@ body {
     padding: 10px;
     z-index: 99;
     box-shadow: 0px 2px 8px 4px rgb(0, 0, 0, 0.38);
-    top: 197px;
-    left: 38px;
+    top: 42px;
+    left: -2px;
     visibility: hidden;
 }
 
@@ -165,7 +223,7 @@ body {
 .time-frame-btn-group > .time-frame-btn {
     background: var(--color-bg-secondary);
     border-radius: 4px;
-    border: 1px solid #303030;
+    border: 1px solid var(--color-border);
     color: var(--color-text-secondary);
     cursor: pointer;
     overflow: hidden;
@@ -284,6 +342,132 @@ body {
     position: absolute;
     right: 10px;
     top: 10px;
+    z-index: 100;
+}
+
+.feedback-error {
+    background: rgb(204, 51, 51);
+}
+
+.sponsor-notice {
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-theme-primary);
+    border-radius: 4px;
+    color: var(--color-text-primary);
+    font-size: 12px;
+    line-height: 1.45;
+    margin-bottom: 22px;
+    padding: 12px 14px;
+}
+
+.sponsor-notice-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.notice-btn {
+    background: var(--color-bg-elevated-4);
+    border: 1px solid #404040;
+    border-radius: 2px;
+    color: var(--color-text-primary);
+    cursor: pointer;
+    font-family: var(--font-family);
+    font-size: 12px;
+    font-weight: 600;
+    height: 28px;
+    min-width: 90px;
+    padding: 0 12px;
+    transition: background 100ms;
+}
+
+.notice-btn:hover {
+    background: #333;
+}
+
+.section-label {
+    color: var(--color-text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+}
+
+#sponsor-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sponsor-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    padding: 12px;
+}
+
+.sponsor-logo {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 4px;
+    display: block;
+    object-fit: contain;
+}
+
+.sponsor-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.sponsor-name {
+    color: var(--color-text-primary);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.sponsor-line {
+    color: var(--color-text-secondary);
+    font-size: 11px;
+}
+
+.sponsor-link {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--color-text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.35);
+    text-underline-offset: 3px;
+}
+
+.sponsor-link:hover {
+    text-decoration-color: var(--color-text-primary);
+}
+
+.sponsor-link-icon {
+    width: 9px;
+    height: 9px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.empty-state {
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+    padding-top: 10px;
 }
 
 .clr-field button,

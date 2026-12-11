@@ -1,5 +1,5 @@
 import { getSyncStorage } from '../../shared/storage';
-import { createPopover } from '../components/popover';
+import { createPopover, removePopover } from '../components/popover';
 import { hydrateStats, insertStats } from '../components/winrate';
 import {
     getMapObjects,
@@ -66,4 +66,5 @@ export const removeMapStats = (idSuffix) => {
             });
         }
     }
+    removePopover(idSuffix);
 };

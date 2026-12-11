@@ -1,14 +1,17 @@
 {
     "name": "visusgg",
-    "version": "2.3.7",
+    "version": "2.4.0",
     "description": "Browser extension aiming to improve the user experience by providing additional stats around the FACEIT platform.",
     "private": true,
     "type": "module",
+    "packageManager": "bun@1.4.5",
     "scripts": {
-        "build": "NODE_ENV=production bun run ./scripts/build.js",
+        "build": "NODE_ENV=production bun run ./scripts/build.js --store",
+        "build:mock": "NODE_ENV=development VISUS_MOCK=true bun run ./scripts/build.js",
         "dev": "bun run nodemon",
         "format": "prettier --write .",
         "check-format": "prettier --check .",
+        "test": "bun test",
         "add-changeset": "changeset add",
         "version": "changeset version && bun ./scripts/versioning.js && bun run format"
     },
@@ -26,9 +29,7 @@
         "@changesets/cli": "^2.29.8",
         "bun-asset-loader": "^1.2.2",
         "bun-css-loader": "^1.4.2",
-        "chrome-webstore-upload-cli": "^3.5.0",
         "nodemon": "^3.1.11",
-        "web-ext": "^8.10.0",
         "webextension-polyfill": "^0.10.0"
     },
     "dependencies": {

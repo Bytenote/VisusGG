@@ -1,5 +1,6 @@
 import { EXTENSION_NAME, VIP_STEAM_IDS } from '../../shared/constants';
 import { getLevelImg } from '../helpers/profile';
+import { createSponsorLineSlot } from './sponsorLine';
 
 export const createStatsContainer = (parent) => {
     const unrankedImg = chrome.runtime.getURL('imgs/f00.png');
@@ -48,7 +49,7 @@ export const createStatsContainer = (parent) => {
     levelContainer.appendChild(levelElem);
     showcaseContainer.append(levelContainer, contentContainer);
     showCaseBackground.append(showcaseContainer);
-    customizationBlock.appendChild(showCaseBackground);
+    customizationBlock.append(showCaseBackground, createSponsorLineSlot());
     customizationContainer.append(customizationHeader, customizationBlock);
     statsContainer.appendChild(customizationContainer);
 
@@ -103,6 +104,10 @@ export const hydrateStats = (stats, selectedGame) => {
         nicknameElem.textContent = 'No account found';
         nicknameElem.style.cursor = 'default';
     }
+
+    document.getElementById(
+        `${EXTENSION_NAME}-content-container`
+    ).dataset.hydrated = 'true';
 };
 
 export const removeStatsContainer = () => {

@@ -1,6 +1,7 @@
 import pMemoize from 'p-memoize';
 import browser from 'webextension-polyfill';
 import { CACHE_TIME } from '../constants';
+import { logger } from '../logger';
 
 export const getMatchInfo = (matchId) =>
     fetchAPIMemoized(`/api/match/v2/match/${matchId}`);
@@ -64,7 +65,7 @@ const fetchAPI = async (path) => {
 
         return returnVal;
     } catch (err) {
-        console.log(err);
+        logger.error(err);
         return null;
     }
 };

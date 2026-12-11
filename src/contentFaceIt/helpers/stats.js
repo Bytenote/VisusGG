@@ -1,6 +1,7 @@
 import mem from 'mem';
 import pMemoize from 'p-memoize';
 import { getPlayerMatches } from '../../shared/helpers/api';
+import { logger } from '../../shared/logger';
 import { getSyncStorage } from '../../shared/storage';
 import { getOpponents, getOwnTeam, getOwnTeamSide } from './teams';
 import { getCurrentUserId } from './user';
@@ -92,7 +93,7 @@ const loadMapStats = async (matchInfo) => {
 
         return teamsStats;
     } catch (err) {
-        console.log(err);
+        logger.error(err);
         return null;
     }
 };

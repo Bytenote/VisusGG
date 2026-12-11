@@ -1,37 +1,43 @@
-import browser from 'webextension-polyfill';
 import { isEqual } from '../../shared/helpers';
 import { convertRGBToHexColor } from '../../shared/helpers/colorConverter';
-import { setSyncStorage } from '../../shared/storage';
+import { onLocalStorageChanged, updateSyncStorage } from '../../shared/storage';
 import { setColorPickerValue } from '../components/colorPicker';
 import { removeOldToggles, updatePopupElements } from '../components/toggle';
+import { updateSponsorNotice } from '../features/updateSponsorsPage';
 import { setSwitchValue } from '../features/updateSwitches';
 import { displayTimeFrameToggle } from '../features/updateTimeFrameToggle';
 import { getColorPickerElements, getColorType } from './colorPickerHelpers';
 
 export const initStorageChangeListener = () => {
-    browser.storage.local.onChanged.removeListener(updateStorage);
-    browser.storage.local.onChanged.addListener(updateStorage);
+    onLocalStorageChanged(updateStorage);
 };
 
 const updateFunc = {
     toggles: (changes) => timeFrameUpdater(changes),
-    usesCompareMode: (changes, key) =>
-        toggleUpdater(changes, key, 'form-switch-input'),
-    usesFaceIt: (changes, key) => toggleUpdater(changes, key, 'toggle-faceit'),
-    usesSteam: (changes, key) => toggleUpdater(changes, key, 'toggle-steam'),
+    usesCompareMode: (_, key) => setSwitchValue(key, 'form-switch-input'),
+    usesFaceIt: (_, key) => setSwitchValue(key, 'toggle-faceit'),
+    usesSteam: (_, key) => setSwitchValue(key, 'toggle-steam'),
     colors: (changes) => colorPickerUpdater(changes),
+    showSponsors: (_, key) => setSwitchValue(key, 'toggle-show-sponsors'),
+    sponsorNotice: () => updateSponsorNotice(),
+    debugMode: (_, key) => setSwitchValue(key, 'toggle-debug'),
 };
 
 const updateStorage = async (changes = {}) => {
-    const [[key, { oldValue, newValue }]] = Object.entries(changes);
+    const changed = Object.entries(changes).filter(
+        ([, { oldValue, newValue }]) => !isEqual(oldValue, newValue)
+    );
 
-    if (!isEqual(oldValue, newValue)) {
+    changed.forEach(([key, { newValue }]) => updateSyncStorage(key, newValue));
+    changed.forEach(([key, { oldValue, newValue }]) => {
         updateFunc[key]?.({ oldValue, newValue }, key);
-    }
+    });
 };
 
 const timeFrameUpdater = async ({ newValue, oldValue }) => {
-    setSyncStorage('toggles', newValue);
+    if (!Array.isArray(newValue) || !Array.isArray(oldValue)) {
+        return;
+    }
 
     function countObjects(arr) {
         return arr.reduce((acc, curr) => {
@@ -52,16 +58,10 @@ const timeFrameUpdater = async ({ newValue, oldValue }) => {
         return newCountForKey > oldCountForKey;
     });
 
-    updatePopupElements(false, newToggle);
+    updatePopupElements(!newToggle, newToggle);
     removeOldToggles();
 
-    await displayTimeFrameToggle(newToggle.label);
-};
-
-const toggleUpdater = async ({ newValue }, storageKey, id) => {
-    setSyncStorage(storageKey, newValue);
-
-    setSwitchValue(storageKey, id);
+    await displayTimeFrameToggle(newToggle?.label);
 };
 
 const colorPickerUpdater = async ({ newValue }) => {

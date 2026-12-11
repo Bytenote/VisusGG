@@ -1,5 +1,6 @@
 import pRetry, { AbortError } from 'p-retry';
 import browser from 'webextension-polyfill';
+import { logger } from '../../shared/logger';
 
 const BASE_URL = 'https://www.faceit.com';
 
@@ -35,7 +36,7 @@ export const faceitAPI = async function (path, token = null) {
 
         return json;
     } catch (err) {
-        console.log(err);
+        logger.error(err);
         return null;
     }
 };
